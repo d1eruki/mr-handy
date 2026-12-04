@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         model.lidPhoto.restore()
         model.clipboard.start()
+        model.mouse.start { [weak keyboard = model.keyboard] in
+            keyboard?.isLocked == false
+        }
         notch = NotchController(model: model)
     }
 
@@ -18,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        model.mouse.stop()
         model.keyboard.unlock()
         model.clipboard.stop()
     }
