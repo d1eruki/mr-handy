@@ -47,14 +47,9 @@ if [[ -d "$APP_DIR" ]]; then
   ditto "$APP_DIR" "$NEXT_APP"
 fi
 mkdir -p "$NEXT_APP/Contents/MacOS" "$PROJECT_DIR/build/module-cache"
-xcrun swiftc \
-  "$PROJECT_DIR/main.swift" "$PROJECT_DIR/LidPhoto.swift" \
-  "$PROJECT_DIR/NotchPanel.swift" "$PROJECT_DIR/PanelContent.swift" \
-  "$PROJECT_DIR/ClipboardStore.swift" "$PROJECT_DIR/ClipboardView.swift" \
-  "$PROJECT_DIR/Translator.swift" "$PROJECT_DIR/TranslationView.swift" \
-  "$PROJECT_DIR/KeyboardLock.swift" "$PROJECT_DIR/SettingsView.swift" \
+xcrun swiftc "$PROJECT_DIR"/Sources/**/*.swift \
   -o "$NEXT_APP/Contents/MacOS/MrHandy" -target arm64-apple-macosx14.0 \
-  -framework AppKit -framework SwiftUI -framework Translation -framework Carbon \
+  -framework AppKit -framework SwiftUI -framework Carbon \
   -framework AVFoundation -framework IOKit -framework Security \
   -module-cache-path "$PROJECT_DIR/build/module-cache" -O
 cp "$PROJECT_DIR/Info.plist" "$NEXT_APP/Contents/Info.plist"

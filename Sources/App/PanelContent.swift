@@ -4,13 +4,12 @@ import SwiftUI
 @MainActor
 final class HandyModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case tools, clipboard, translate, settings
+        case tools, clipboard, settings
         var id: Self { self }
         var title: String {
             switch self {
             case .tools: return "Инструменты"
             case .clipboard: return "Буфер обмена"
-            case .translate: return "Переводчик"
             case .settings: return "Настройки"
             }
         }
@@ -18,7 +17,6 @@ final class HandyModel: ObservableObject {
             switch self {
             case .tools: return "wrench.and.screwdriver"
             case .clipboard: return "clipboard"
-            case .translate: return "character.bubble"
             case .settings: return "gearshape"
             }
         }
@@ -32,7 +30,6 @@ final class HandyModel: ObservableObject {
     @Published private(set) var audioBusy = false
     @Published private(set) var audioMessage = "Перезапуск звуковой службы, если звук трещит."
     let clipboard = ClipboardStore()
-    let translator = Translator()
     let keyboard = KeyboardLock()
     let lidPhoto = LidPhoto()
     var modalDepth = 0
@@ -184,7 +181,6 @@ struct PanelContent: View {
         switch model.tab {
         case .tools: ToolsView(model: model, keyboard: model.keyboard)
         case .clipboard: ClipboardView(store: model.clipboard)
-        case .translate: TranslationView(translator: model.translator, takeKeyboard: { model.takeKeyboard?() })
         case .settings: SettingsView(model: model, photo: model.lidPhoto)
         }
     }
