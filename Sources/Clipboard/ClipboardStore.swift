@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import ImageIO
+import UniformTypeIdentifiers
 
 struct ClipboardItem: Identifiable {
     enum Payload {
@@ -60,6 +61,31 @@ final class ClipboardStore: ObservableObject {
             items.insert(items.remove(at: index), at: 0)
         }
         notice = "Скопировано — можно вставлять."
+    }
+
+    func saveImage(_ item: ClipboardItem) {
+        guard case .image(let data, let type) = item.payload else { return }
+        let format: UTType = type == .png ? .png : .tiff
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+
+        let panel = NSSavePanel()
+        panel.title = "Сохранить изображение"
+        panel.allowedContentTypes = [format]
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "Изображение-\(formatter.string(from: item.date)).\(format.preferredFilenameExtension ?? "tiff")"
+        NSApp.activate(ignoringOtherApps: true)
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try data.write(to: url, options: .atomic)
+            notice = "Изображение сохранено."
+        } catch {
+            notice = "Не удалось сохранить изображение."
+            let alert = NSAlert(error: error)
+            alert.runModal()
+        }
     }
 
     private func poll() {

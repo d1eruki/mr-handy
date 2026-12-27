@@ -183,7 +183,11 @@ struct PanelContent: View {
     @ViewBuilder private var pane: some View {
         switch model.tab {
         case .tools: ToolsView(model: model, keyboard: model.keyboard)
-        case .clipboard: ClipboardView(store: model.clipboard)
+        case .clipboard: ClipboardView(store: model.clipboard) { item in
+            model.modalDepth += 1
+            defer { model.modalDepth -= 1 }
+            model.clipboard.saveImage(item)
+        }
         case .mouse: MouseView(mouse: model.mouse, requestAccess: model.keyboard.requestAccess)
         case .settings: SettingsView(model: model, photo: model.lidPhoto)
         }

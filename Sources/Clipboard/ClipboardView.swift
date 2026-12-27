@@ -2,6 +2,9 @@ import SwiftUI
 
 struct ClipboardView: View {
     @ObservedObject var store: ClipboardStore
+    let saveImage: (ClipboardItem) -> Void
+
+    private let columns = [GridItem(.adaptive(minimum: 142), spacing: 10, alignment: .top)]
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -20,18 +23,21 @@ struct ClipboardView: View {
                         .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 10) {
+                ScrollView(.vertical) {
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
                         ForEach(store.items) { item in
                             VStack(alignment: .leading, spacing: 6) {
                                 Button { store.copy(item) } label: {
                                     VStack(alignment: .leading, spacing: 8) {
                                         if let thumbnail = item.thumbnail {
                                             Image(nsImage: thumbnail).resizable().scaledToFit()
-                                                .frame(width: 136, height: 100)
+                                                .frame(maxWidth: .infinity)
+                                                .frame(height: 76)
                                         } else {
                                             Text(item.text ?? "").font(.system(size: 11))
-                                                .lineLimit(6).frame(width: 136, height: 100, alignment: .topLeading)
+                                                .lineLimit(5)
+                                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                                                .frame(height: 76, alignment: .topLeading)
                                         }
                                         Label(item.thumbnail == nil ? "Текст" : "Скриншот / картинка",
                                               systemImage: item.thumbnail == nil ? "text.alignleft" : "photo")
@@ -45,13 +51,23 @@ struct ClipboardView: View {
                                 HStack {
                                     Text(item.date, style: .time).font(.system(size: 9)).foregroundStyle(.secondary)
                                     Spacer()
+                                    if case .image = item.payload {
+                                        Button { saveImage(item) } label: {
+                                            Image(systemName: "arrow.down.to.line")
+                                        }
+                                        .buttonStyle(.plain).font(.system(size: 11))
+                                        .help("Сохранить изображение")
+                                        .accessibilityLabel("Сохранить изображение")
+                                    }
                                     Button { store.remove(item) } label: { Image(systemName: "xmark") }
                                         .buttonStyle(.plain).font(.system(size: 10)).help("Удалить из истории")
                                         .accessibilityLabel("Удалить из истории")
                                 }.padding(.horizontal, 4)
-                            }.frame(width: 156)
+                            }.frame(maxWidth: .infinity)
                         }
-                    }.padding(.bottom, 4)
+                    }
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 4)
                 }
             }
             Text(store.notice ?? "Нажми на карточку, чтобы скопировать. История хранится до выхода из приложения.")
