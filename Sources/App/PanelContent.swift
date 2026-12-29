@@ -36,6 +36,18 @@ final class HandyModel: ObservableObject {
     let mouse = MouseControls()
     let lidPhoto = LidPhoto()
     var modalDepth = 0
+    var setFileDialogActive: ((Bool) -> Void)?
+
+    func withFileDialog(_ body: () -> Void) {
+        modalDepth += 1
+        setFileDialogActive?(true)
+        defer {
+            setFileDialogActive?(false)
+            modalDepth -= 1
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        body()
+    }
     var startDrawing: (() -> Void)?
     var takeKeyboard: (() -> Void)?
     private var audioTask: Process?
@@ -185,9 +197,7 @@ struct PanelContent: View {
         switch model.tab {
         case .tools: ToolsView(model: model, keyboard: model.keyboard)
         case .clipboard: ClipboardView(store: model.clipboard) { item in
-            model.modalDepth += 1
-            defer { model.modalDepth -= 1 }
-            model.clipboard.saveImage(item)
+                model.withFileDialog { model.clipboard.saveImage(item) }
         }
         case .mouse: MouseView(mouse: model.mouse, requestAccess: model.keyboard.requestAccess)
         case .settings: SettingsView(model: model, photo: model.lidPhoto)

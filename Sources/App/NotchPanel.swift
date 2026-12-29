@@ -41,6 +41,18 @@ final class NotchController {
         panel.contentView = hosting
         model.startDrawing = { [weak self] in self?.startDrawing() }
         model.takeKeyboard = { [weak self] in self?.panel.makeKey() }
+        model.setFileDialogActive = { [weak self] active in
+            guard let self else { return }
+            if active {
+                self.panel.resignKey()
+                self.panel.ignoresMouseEvents = true
+                self.panel.level = .floating
+            } else {
+                self.panel.level = .statusBar
+                self.outsideSince = nil
+                self.track()
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
@@ -87,7 +99,7 @@ final class NotchController {
     }
 
     private func track() {
-        guard !sleeping, drawing == nil else { return }
+        guard !sleeping, drawing == nil, panel.level == .statusBar else { return }
         let point = NSEvent.mouseLocation
         let now = ProcessInfo.processInfo.systemUptime
         let inside = trigger.contains(point) || (model.isOpen && expandedRect.insetBy(dx: -5, dy: -5).contains(point))
