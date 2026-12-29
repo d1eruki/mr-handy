@@ -13,6 +13,7 @@ final class NotchController {
     private var timer: Timer?
     private var outsideSince: TimeInterval?
     private var expandedAt: TimeInterval = 0
+    private var drawing: ScreenDrawing?
     private var sleeping = false
     private var screen: NSScreen? {
         NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main
@@ -38,6 +39,7 @@ final class NotchController {
         let hosting = NSHostingView(rootView: PanelContent(model: model))
         hosting.sizingOptions = []
         panel.contentView = hosting
+        model.startDrawing = { [weak self] in self?.startDrawing() }
         model.takeKeyboard = { [weak self] in self?.panel.makeKey() }
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -85,7 +87,7 @@ final class NotchController {
     }
 
     private func track() {
-        guard !sleeping else { return }
+        guard !sleeping, drawing == nil else { return }
         let point = NSEvent.mouseLocation
         let now = ProcessInfo.processInfo.systemUptime
         let inside = trigger.contains(point) || (model.isOpen && expandedRect.insetBy(dx: -5, dy: -5).contains(point))
@@ -107,7 +109,7 @@ final class NotchController {
     }
 
     func show() {
-        guard !sleeping else { return }
+        guard !sleeping, drawing == nil else { return }
         expandedAt = ProcessInfo.processInfo.systemUptime
         model.isOpen = true
         outsideSince = nil
@@ -121,13 +123,31 @@ final class NotchController {
         panel.resignKey()
     }
 
-    @objc private func screenChanged() { position() }
+    private func startDrawing() {
+        guard let screen, drawing == nil, !model.keyboard.isLocked, !model.audioBusy else { return }
+        close()
+        panel.orderOut(nil)
+        let session = ScreenDrawing()
+        drawing = session
+        session.start(on: screen) { [weak self] in
+            guard let self else { return }
+            self.drawing = nil
+            if !self.sleeping { self.panel.orderFrontRegardless() }
+        }
+    }
+
+    @objc private func screenChanged() {
+        drawing?.cancel()
+        position()
+    }
     @objc private func spaceChanged() {
+        drawing?.cancel()
         if !model.audioBusy && model.modalDepth == 0 { close() }
     }
     @objc private func willSleep() {
         // Preserve a keyboard lock across sleep; only the mouse can end it.
         sleeping = true
+        drawing?.cancel()
         panel.orderOut(nil)
     }
     @objc private func didWake() {

@@ -36,6 +36,7 @@ final class HandyModel: ObservableObject {
     let mouse = MouseControls()
     let lidPhoto = LidPhoto()
     var modalDepth = 0
+    var startDrawing: (() -> Void)?
     var takeKeyboard: (() -> Void)?
     private var audioTask: Process?
 
@@ -201,6 +202,13 @@ private struct ToolsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Инструменты").font(.system(size: 20, weight: .semibold))
             HStack(spacing: 12) {
+                tool(
+                    symbol: "pencil", title: "Карандаш",
+                    caption: "Рисуй на снимке экрана. ⌘Z — отменить штрих, Esc — скопировать."
+                ) {
+                    model.startDrawing?()
+                }
+                .disabled(model.audioBusy || keyboard.isLocked)
                 tool(symbol: "speaker.wave.2", title: model.audioBusy ? "Перезапускаем…" : "Перезапустить звук",
                      caption: model.audioMessage, action: model.restartAudio)
                     .disabled(model.audioBusy || keyboard.isLocked)
