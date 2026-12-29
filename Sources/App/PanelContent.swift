@@ -4,13 +4,14 @@ import SwiftUI
 @MainActor
 final class HandyModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case tools, clipboard, mouse, settings
+        case tools, clipboard, mouse, offload, settings
         var id: Self { self }
         var title: String {
             switch self {
             case .tools: return "Инструменты"
             case .clipboard: return "Буфер обмена"
             case .mouse: return "Мышь"
+            case .offload: return "Сгруженные приложения"
             case .settings: return "Настройки"
             }
         }
@@ -19,6 +20,7 @@ final class HandyModel: ObservableObject {
             case .tools: return "wrench.and.screwdriver"
             case .clipboard: return "clipboard"
             case .mouse: return "computermouse"
+            case .offload: return "cloud"
             case .settings: return "gearshape"
             }
         }
@@ -32,6 +34,7 @@ final class HandyModel: ObservableObject {
     @Published private(set) var audioBusy = false
     @Published private(set) var audioMessage = "Перезапуск звуковой службы, если звук трещит."
     let clipboard = ClipboardStore()
+    let offload = OffloadStore()
     let keyboard = KeyboardLock()
     let mouse = MouseControls()
     let lidPhoto = LidPhoto()
@@ -200,6 +203,7 @@ struct PanelContent: View {
                 model.withFileDialog { model.clipboard.saveImage(item) }
         }
         case .mouse: MouseView(mouse: model.mouse, requestAccess: model.keyboard.requestAccess)
+        case .offload: OffloadView(model: model, store: model.offload)
         case .settings: SettingsView(model: model, photo: model.lidPhoto)
         }
     }
